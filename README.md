@@ -1,35 +1,25 @@
 # Stable Diffusion Image-to-Prompt
 
-Clean public version of my Kaggle `Stable Diffusion - Image to Prompts` project.
+[中文说明](README.zh-CN.md)
 
-The original workspace mixed together many experiments, cluster-only paths, local notebooks, copied third-party code, generated data, and private tokens. This repository keeps the project logic that is worth publishing:
+Public baseline for Kaggle `Stable Diffusion - Image to Prompts`.
 
-- build a clean image/prompt manifest
-- cache prompt embeddings with `all-MiniLM-L6-v2`
-- train an OpenCLIP image encoder to regress the prompt embedding
-- predict 384-d prompt embeddings for new images
-- optionally generate synthetic training images with Stable Diffusion
+This project predicts the 384-d prompt embedding from an input image instead of generating prompt text directly.
 
-## Core idea
+The repository includes:
 
-Instead of decoding text directly, the model predicts the prompt embedding used by the competition pipeline. In practice:
+- manifest building for image/prompt pairs
+- prompt embedding caching with `all-MiniLM-L6-v2`
+- OpenCLIP-based embedding regression
+- inference for new images
+- optional synthetic image generation with Stable Diffusion
+
+## Pipeline
 
 1. encode prompts with `SentenceTransformer`
 2. encode images with an OpenCLIP visual backbone
 3. learn a lightweight projection head from image features to the 384-d text embedding space
 4. optimize with cosine embedding loss
-
-This matches the main structure used in the private research version, but removes environment-specific engineering and redundant branches.
-
-## What is intentionally not included
-
-- raw competition data
-- generated image corpora
-- trained checkpoints
-- copied `stable-diffusion` source trees
-- slurm helpers and cluster paths
-- `wandb` login tokens and local secrets
-- dozens of one-off experiment scripts
 
 ## Repository layout
 
@@ -78,10 +68,6 @@ images/000001.png,"cinematic portrait of an astronaut, studio lighting"
 
 ## Quick start
 
-### 1. Build a manifest
-
-If you already have images and a prompt table, build a clean manifest:
-
 ```bash
 python scripts/build_manifest.py \
   --image-dir /path/to/images \
@@ -90,18 +76,12 @@ python scripts/build_manifest.py \
   --output data/train_manifest.csv
 ```
 
-The script also supports parquet prompt files and recursive image discovery.
-
-### 2. Cache prompt embeddings
-
 ```bash
 python scripts/cache_text_embeddings.py \
   --manifest data/train_manifest.csv \
   --output artifacts/train_embeddings.h5 \
   --model sentence-transformers/all-MiniLM-L6-v2
 ```
-
-### 3. Train
 
 ```bash
 python -m sd_image_to_prompt.train \
@@ -117,8 +97,6 @@ python -m sd_image_to_prompt.train \
   --fold 0
 ```
 
-### 4. Predict embeddings
-
 ```bash
 python -m sd_image_to_prompt.predict \
   --manifest data/test_manifest.csv \
@@ -126,14 +104,9 @@ python -m sd_image_to_prompt.predict \
   --output-dir outputs/test_predictions
 ```
 
-This writes:
-
-- `outputs/test_predictions/predictions.npy`
-- `outputs/test_predictions/predictions.csv`
+This writes `predictions.npy` and `predictions.csv` to the output directory.
 
 ## Optional: generate synthetic training images
-
-This is the cleaned replacement for the old async image generation notebooks and scripts.
 
 ```bash
 python scripts/generate_synthetic_images.py \
@@ -144,9 +117,3 @@ python scripts/generate_synthetic_images.py \
 ```
 
 The script saves generated PNG files and a matching `manifest.csv`.
-
-## Notes on the public cleanup
-
-- The original research folder contained multiple backbones, AWP variants, mixup experiments, checkpoint-resume scripts, and cluster-specific optimizations.
-- This public repo keeps one maintainable baseline instead of publishing every branch.
-- If you want to extend it, the cleanest next steps are multi-backbone ensembling, retrieval over a prompt bank, and stronger synthetic data curation.
